@@ -1,0 +1,523 @@
+{
+  "listening": {
+    "short": [
+      [
+        "When is the chemistry assignment due?",
+        [
+          "By Friday afternoon.",
+          "In the science building.",
+          "It was quite difficult.",
+          "I studied chemistry."
+        ],
+        0
+      ],
+      [
+        "Could you help me reserve a study room?",
+        [
+          "The room was quiet.",
+          "Sure, what time do you need it?",
+          "I studied yesterday.",
+          "The library has books."
+        ],
+        1
+      ],
+      [
+        "Why was the lecture moved online?",
+        [
+          "Because the professor is traveling.",
+          "At two o'clock.",
+          "On the course website.",
+          "I moved last year."
+        ],
+        0
+      ],
+      [
+        "Didn't Maya submit the form yesterday?",
+        [
+          "Yes, the form is blue.",
+          "No, she plans to do it today.",
+          "Yesterday was Monday.",
+          "Maya studies biology."
+        ],
+        1
+      ],
+      [
+        "Would you mind closing the window?",
+        [
+          "Not at all.",
+          "The view is beautiful.",
+          "It closes at six.",
+          "I lost my keys."
+        ],
+        0
+      ],
+      [
+        "How did the presentation go?",
+        [
+          "It starts at noon.",
+          "Better than I expected.",
+          "In the main hall.",
+          "With three slides."
+        ],
+        1
+      ],
+      [
+        "Where can I pick up my student card?",
+        [
+          "At the registration desk.",
+          "It costs ten dollars.",
+          "I picked a course.",
+          "Tomorrow is fine."
+        ],
+        0
+      ],
+      [
+        "Are you still planning to join the field trip?",
+        [
+          "Yes, unless the weather gets worse.",
+          "The field is large.",
+          "I joined the club.",
+          "Planning takes time."
+        ],
+        0
+      ]
+    ],
+    "conversations": [
+      {
+        "title": "Library reservation",
+        "script": [
+          [
+            "Student",
+            "Hi, I reserved a study room for four, but one member cannot come."
+          ],
+          [
+            "Staff",
+            "That is fine. Rooms for four can still be used by three people. Keep the confirmation email."
+          ],
+          [
+            "Student",
+            "Great. Do we need to check in?"
+          ],
+          [
+            "Staff",
+            "Yes, scan the code near the entrance within fifteen minutes of your start time."
+          ]
+        ],
+        "questions": [
+          [
+            "Why does the student speak to the staff member?",
+            [
+              "To cancel a class",
+              "To ask about a smaller group using a room",
+              "To report a broken scanner",
+              "To change the reservation time"
+            ],
+            1
+          ],
+          [
+            "What must the group do?",
+            [
+              "Print an email",
+              "Pay a fee",
+              "Scan a code on time",
+              "Bring four people"
+            ],
+            2
+          ]
+        ]
+      },
+      {
+        "title": "Course registration",
+        "script": [
+          [
+            "Student",
+            "My economics course disappeared from my schedule this morning."
+          ],
+          [
+            "Advisor",
+            "The system removed students who had not completed the statistics prerequisite."
+          ],
+          [
+            "Student",
+            "I completed it at another college last summer."
+          ],
+          [
+            "Advisor",
+            "Send us the transcript today. I can hold your place until Friday."
+          ]
+        ],
+        "questions": [
+          [
+            "What caused the problem?",
+            [
+              "An unpaid fee",
+              "A missing prerequisite record",
+              "A full class",
+              "A schedule conflict"
+            ],
+            1
+          ],
+          [
+            "What will the student probably do next?",
+            [
+              "Change majors",
+              "Wait until next term",
+              "Send a transcript",
+              "Retake statistics"
+            ],
+            2
+          ]
+        ]
+      },
+      {
+        "title": "Equipment return",
+        "script": [
+          [
+            "Student",
+            "I need to return this camera, but the media desk closes before my lab ends."
+          ],
+          [
+            "Staff",
+            "Use the secure return box beside the west entrance."
+          ],
+          [
+            "Student",
+            "Will it count as returned today?"
+          ],
+          [
+            "Staff",
+            "Yes, if you scan your card before midnight."
+          ]
+        ],
+        "questions": [
+          [
+            "What problem does the student have?",
+            [
+              "The camera is broken",
+              "The desk closes too early",
+              "The card is missing",
+              "The lab was cancelled"
+            ],
+            1
+          ],
+          [
+            "How can the student avoid a late return?",
+            [
+              "Email the instructor",
+              "Return it tomorrow",
+              "Use the secure box and scan a card",
+              "Leave it in the lab"
+            ],
+            2
+          ]
+        ]
+      }
+    ],
+    "announcements": [
+      {
+        "title": "Shuttle change",
+        "text": "Attention students. Beginning Monday, the north-campus shuttle will leave every thirty minutes instead of every twenty minutes because of road construction. The first departure remains at seven thirty. Students with eight o'clock classes should use the stop beside the recreation center.",
+        "questions": [
+          [
+            "What is changing?",
+            [
+              "The first departure",
+              "The frequency of the shuttle",
+              "The ticket price",
+              "The final stop"
+            ],
+            1
+          ],
+          [
+            "Who receives specific advice?",
+            [
+              "Students with early classes",
+              "Shuttle drivers",
+              "Recreation staff",
+              "New employees"
+            ],
+            0
+          ]
+        ]
+      },
+      {
+        "title": "Library workshop",
+        "text": "The library's citation workshop scheduled for Wednesday has moved from Room 204 to the computer lab on the first floor. The starting time remains four p.m. Participants should bring a laptop or borrow one at the service desk before three forty-five.",
+        "questions": [
+          [
+            "What has changed?",
+            [
+              "The date",
+              "The instructor",
+              "The room",
+              "The topic"
+            ],
+            2
+          ],
+          [
+            "What should participants do before 3:45?",
+            [
+              "Submit an assignment",
+              "Borrow a laptop if needed",
+              "Register online",
+              "Meet the instructor"
+            ],
+            1
+          ]
+        ]
+      }
+    ],
+    "talks": [
+      {
+        "title": "Urban heat islands",
+        "text": "Cities are often warmer than nearby rural areas, a pattern known as the urban heat island effect. Dark roofs and pavement absorb solar energy during the day and release it slowly at night. Buildings can also block airflow, while vehicles and air conditioners add waste heat. Researchers compare temperatures across neighborhoods to identify where residents face the greatest risk during heat waves. Trees help by providing shade and releasing water vapor, but their effect depends on species, soil, and maintenance. Reflective roofs can lower surface temperatures quickly, although they do not replace wider planning. The key point is that cities need several coordinated measures rather than a single universal solution.",
+        "questions": [
+          [
+            "What is the talk mainly about?",
+            [
+              "Why rural areas attract residents",
+              "Causes and responses to urban heat islands",
+              "How air conditioners are manufactured",
+              "Why all trees cool cities equally"
+            ],
+            1
+          ],
+          [
+            "Why does the speaker mention reflective roofs?",
+            [
+              "As one useful but incomplete measure",
+              "To criticize city architecture",
+              "As the most expensive option",
+              "To explain rural temperatures"
+            ],
+            0
+          ],
+          [
+            "What can be inferred about tree planting?",
+            [
+              "It always produces the same result",
+              "It requires attention to local conditions",
+              "It works only at night",
+              "It eliminates waste heat"
+            ],
+            1
+          ]
+        ]
+      },
+      {
+        "title": "Memory retrieval",
+        "text": "Students often assume that rereading is the best way to remember information. Yet research on retrieval practice suggests that trying to recall an idea can strengthen memory more effectively than simply seeing it again. In one common experiment, learners study a short text. One group rereads it, while another closes the text and writes what they remember. The second group may feel less confident immediately, but often remembers more a week later. Feedback is important because it corrects errors before they become stable. Retrieval practice is not a magic technique; learners still need clear explanations and spaced review. Its value lies in making memory active and revealing what a student does not yet know.",
+        "questions": [
+          [
+            "What is the main idea?",
+            [
+              "Rereading should be avoided entirely",
+              "Active recall can improve long-term memory",
+              "Confidence accurately predicts memory",
+              "Feedback reduces learning"
+            ],
+            1
+          ],
+          [
+            "Why might the retrieval group feel less confident?",
+            [
+              "The task exposes gaps in memory",
+              "They receive no text",
+              "They study for less time",
+              "The experiment is longer"
+            ],
+            0
+          ],
+          [
+            "What role does feedback play?",
+            [
+              "It replaces review",
+              "It corrects mistakes",
+              "It increases confidence only",
+              "It shortens the text"
+            ],
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "speaking": {
+    "repeat": [
+      "The student center closes at eight tonight.",
+      "Please submit the laboratory report before Friday afternoon.",
+      "The museum offers free admission to university students.",
+      "Our discussion group will meet in the library after class.",
+      "The professor posted the revised schedule on the course website.",
+      "You can collect your equipment from the service desk tomorrow.",
+      "Researchers compared the results from three different regions.",
+      "The workshop has been moved to a larger room."
+    ],
+    "interviews": [
+      {
+        "topic": "Campus services",
+        "questions": [
+          "Which campus service is most useful to students?",
+          "Describe a time when you used this service.",
+          "What improvement would you suggest?",
+          "Why would that change benefit students?"
+        ]
+      },
+      {
+        "topic": "Learning habits",
+        "questions": [
+          "Where do you study most effectively?",
+          "What usually distracts you while studying?",
+          "Describe one strategy that helps you focus.",
+          "Would this strategy work for every student? Why or why not?"
+        ]
+      },
+      {
+        "topic": "Technology",
+        "questions": [
+          "What digital tool do you use for learning?",
+          "How does it help you?",
+          "What is one disadvantage of this tool?",
+          "How should universities guide students in using it?"
+        ]
+      }
+    ]
+  },
+  "writing": {
+    "emails": [
+      {
+        "context": "You ordered headphones from an online store, but they arrived damaged.",
+        "tasks": [
+          "Explain what is wrong",
+          "State when the order arrived",
+          "Request a replacement or refund"
+        ],
+        "to": "Customer Service"
+      },
+      {
+        "context": "A required course is full, but you need it to graduate this term.",
+        "tasks": [
+          "Explain your situation",
+          "Describe the steps you already took",
+          "Request permission to join the course"
+        ],
+        "to": "Academic Advisor"
+      },
+      {
+        "context": "Your residence hall has had no hot water for two days.",
+        "tasks": [
+          "Describe the problem",
+          "Explain how residents are affected",
+          "Ask when it will be repaired"
+        ],
+        "to": "Housing Office"
+      },
+      {
+        "context": "You cannot attend a scheduled group presentation because of a medical appointment.",
+        "tasks": [
+          "Explain the conflict",
+          "Propose an alternative",
+          "Ask what documentation is needed"
+        ],
+        "to": "Course Professor"
+      }
+    ],
+    "build": [
+      {
+        "parts": [
+          "The research team",
+          "published",
+          "its preliminary findings",
+          "after reviewing the data"
+        ],
+        "answer": "The research team published its preliminary findings after reviewing the data."
+      },
+      {
+        "parts": [
+          "Students",
+          "can borrow laptops",
+          "from the service desk",
+          "until six o'clock"
+        ],
+        "answer": "Students can borrow laptops from the service desk until six o'clock."
+      },
+      {
+        "parts": [
+          "Although the trial was small",
+          "the results",
+          "provided",
+          "useful evidence"
+        ],
+        "answer": "Although the trial was small, the results provided useful evidence."
+      },
+      {
+        "parts": [
+          "The workshop",
+          "was postponed",
+          "because the instructor",
+          "became ill"
+        ],
+        "answer": "The workshop was postponed because the instructor became ill."
+      }
+    ],
+    "discussions": [
+      "Should universities require community service?",
+      "Should lectures be recorded for all students?",
+      "Should campuses limit private cars?"
+    ]
+  },
+  "reading": [
+    {
+      "title": "Mangrove restoration",
+      "text": "Mangrove forests protect coastlines, store carbon, and provide nurseries for fish. Restoration projects once focused mainly on planting large numbers of seedlings. However, many seedlings died because the original water flow had not been restored. Newer projects first map tides, sediment movement, and former channels. In some locations, reopening a blocked channel allows mangroves to return naturally. This approach can be slower to advertise than a mass planting event, but it often produces a more resilient forest.",
+      "questions": [
+        [
+          "What is the main idea?",
+          [
+            "Mangroves grow only when planted",
+            "Restoring ecological conditions can matter more than planting numbers",
+            "All channels should be blocked",
+            "Advertising improves forests"
+          ],
+          1
+        ],
+        [
+          "Why did many earlier seedlings die?",
+          [
+            "The water conditions remained unsuitable",
+            "Fish ate them",
+            "The projects were too slow",
+            "Carbon levels were low"
+          ],
+          0
+        ]
+      ]
+    },
+    {
+      "title": "Public clocks",
+      "text": "Before mechanical clocks became common, communities organized daily activity using bells, sunlight, and customary routines. Public clocks did more than display time. They created a shared schedule for markets, work, meetings, and religious services. The earliest devices were not especially accurate, but their public visibility made standardized time increasingly important. Later improvements in accuracy changed scientific observation and navigation, yet the social effect of a common schedule began well before precision became possible.",
+      "questions": [
+        [
+          "What does the passage emphasize?",
+          [
+            "Early clocks were perfectly accurate",
+            "Public clocks helped create shared schedules",
+            "Navigation caused religious services",
+            "Sunlight disappeared from cities"
+          ],
+          1
+        ],
+        [
+          "What can be inferred about precision?",
+          [
+            "Social change began before high precision",
+            "It was never important",
+            "It prevented public use",
+            "It mattered only to markets"
+          ],
+          0
+        ]
+      ]
+    }
+  ]
+}
