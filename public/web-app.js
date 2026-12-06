@@ -12,7 +12,181 @@ if(mode==='Writing'){if(idx%3===0){let x=rand(APP_DATA.writing.build);body=`<sma
 if(mode==='Speaking'){if(idx%2===0){let x=rand(APP_DATA.speaking.repeat);body=`<small>LISTEN AND REPEAT</small><h2>Écoute puis répète exactement la phrase.</h2><div class="audio"><button class="primary" onclick='speak(${JSON.stringify(x)})'>▶ Écouter</button></div><button id="recBtn" class="primary" onclick="toggleRec()">● Enregistrer</button> <audio id="player" controls></audio><p><button class="secondary" onclick='analyzeSpeech(${JSON.stringify(x)})'>Transcrire et comparer</button></p>`}else{let x=rand(APP_DATA.speaking.interviews);body=`<small>TAKE AN INTERVIEW · ${x.topic}</small><h2 id="iq">${x.questions[0]}</h2><div class="audio"><button class="primary" onclick="playInterview()">▶ Lire la question</button></div><button id="recBtn" class="primary" onclick="toggleRec()">● Enregistrer</button> <audio id="player" controls></audio><p><button class="secondary" onclick="analyzeSpeech('Interview response')">Analyser cette réponse</button></p><script type="application/json" id="interviewData">${JSON.stringify(x.questions)}</script>`}}
 layout(`<div class="card span12">${tabs()}<div class="resultline"><span class="meta">VARIANTE ${idx+1}</span><button class="secondary" onclick="idx++;training()">Nouvel exercice →</button></div>${body}<div id="analysis"></div></div>`)}
 function addPart(b){let i=$('#sentence');i.value+=(i.value?' ':'')+b.textContent;b.disabled=true}function norm(s){return s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim()}function checkSentence(a){let ok=norm($('#sentence').value)===norm(a);bump(ok);$('#analysis').innerHTML=`<div class="${ok?'feedback':'warning'}"><b>${ok?'Phrase correcte':'À corriger'}</b><p>${a}</p></div>`}
-async function analyzeText(kind){let t=$('#response').value.trim();if(t.length<40)return $('#analysis').innerHTML='<div class="warning">Développe davantage ta réponse.</div>';$('#analysis').innerHTML='<div class="feedback">Analyse IA en cours…</div>';let prompt=`Évalue cette tâche TOEFL 2026 de type ${kind}. Retourne uniquement JSON: {"score":0-30,"strengths":[...],"improvements":[...],"rewrite":"..."}. Réponse: ${t}`;let r=await fetch('/api/analyze',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt})}).then(x=>x.json()).catch(e=>({ok:false,error:e.message}));if(!r.ok)return $('#analysis').innerHTML=`<div class="warning">${esc(r.error||'Analyse indisponible')}</div>`;let d;try{d=JSON.parse(r.data.response)}catch{d={score:'—',improvements:[r.data.response]}}bump(false,+d.score||null);$('#analysis').innerHTML=`<div class="feedback"><h3>${d.score}/30 estimé</h3><b>Points forts</b><p>${(d.strengths||[]).join(' · ')}</p><b>Priorités</b><p>${(d.improvements||[]).join(' · ')}</p>${d.rewrite?`<h4>Exemple amélioré</h4><p>${esc(d.rewrite)}</p>`:''}</div>`}
+async function analyzeText(kind) {
+  const responseElement = document.querySelector("#response");
+  const analysisElement = document.querySelector("#analysis");
+  const text = responseElement?.value.trim() || "";
+
+  if (text.length < 40) {
+    analysisElement.innerHTML = `
+      <div class="warning">
+        Développe davantage ta réponse avant de demander une analyse.
+      </div>
+    `;
+    return;
+  }
+
+  analysisElement.innerHTML = `
+    <div class="feedback">Analyse IA en cours…</div>
+  `;
+
+  const prompt = `
+Évalue cette production selon les critères du TOEFL 2026.
+
+Type de tâche : ${kind}
+
+Les conseils et explications doivent être en français.
+L'exemple amélioré doit obligatoirement rester en anglais.
+
+Retourne uniquement un objet JSON valide, sans bloc Markdown et sans texte
+avant ou après le JSON :
+
+{
+  "score": 0,
+  "strengths": ["point fort 1", "point fort 2"],
+  "improvements": ["amélioration 1", "amélioration 2"],
+  "rewrite": "Improved answer in English"
+}
+
+Le score doit être un nombre entier compris entre 0 et 30.
+
+Production de l'élève :
+
+${text}
+  `;
+
+  try {
+    const response = await fetch("/api/analyze", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ prompt })
+    });
+
+    const result = await response.json();
+
+    if (!result.ok) {
+      throw new Error(result.error || "Analyse indisponible");
+    }
+
+    const analysis = parseAIResponse(result.data?.response);
+
+    if (!analysis) {
+      analysisElement.innerHTML = `
+        <div class="warning">
+          <b>Réponse IA illisible</b>
+          <p>
+            L’IA n’a pas renvoyé le format attendu. Relance l’analyse.
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    const score = Math.max(
+      0,
+      Math.min(30, Math.round(Number(analysis.score) || 0))
+    );
+
+    const strengths = Array.isArray(analysis.strengths)
+      ? analysis.strengths
+      : [];
+
+    const improvements = Array.isArray(analysis.improvements)
+      ? analysis.improvements
+      : [];
+
+    bump(score >= 20, score);
+
+    analysisElement.innerHTML = `
+      <div class="feedback">
+        <h3>${score}/30 estimé</h3>
+
+        <h4>Points forts</h4>
+        ${
+          strengths.length
+            ? `<ul>
+                ${strengths
+                  .map(item => `<li>${esc(item)}</li>`)
+                  .join("")}
+               </ul>`
+            : "<p>Aucun point fort détaillé par l’IA.</p>"
+        }
+
+        <h4>Priorités d’amélioration</h4>
+        ${
+          improvements.length
+            ? `<ul>
+                ${improvements
+                  .map(item => `<li>${esc(item)}</li>`)
+                  .join("")}
+               </ul>`
+            : "<p>Aucune priorité détaillée par l’IA.</p>"
+        }
+
+        ${
+          analysis.rewrite
+            ? `
+              <h4>Exemple amélioré en anglais</h4>
+              <p>${esc(analysis.rewrite)}</p>
+            `
+            : ""
+        }
+      </div>
+    `;
+  } catch (error) {
+    analysisElement.innerHTML = `
+      <div class="warning">
+        <b>Analyse indisponible</b>
+        <p>${esc(error.message)}</p>
+      </div>
+    `;
+  }
+}
+
+function parseAIResponse(rawResponse) {
+  if (rawResponse && typeof rawResponse === "object") {
+    return rawResponse;
+  }
+
+  let text = String(rawResponse || "").trim();
+
+  text = text
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/```$/i, "")
+*   .trim();
+
+  for (let attempt = *; attempt < 2; attempt++) {
+    tr* {
+      const parsed = JSON.parse*text);
+
+      if (parsed && typeof*parsed === "object") {
+        ret*rn parsed;
+      }
+
+      if (type*f parsed === "string") {
+        t*xt = parsed;
+        continue;
+   *  }
+    } catch {
+      break;
+   *}
+  }
+
+  const start = text.indexO*("{");
+  const end = text.lastInde*Of("}");
+
+  if (start >= 0 && end * start) {
+    try {
+      return J*ON.parse(text.slice(start, end + 1*);
+    } catch {
+      return null*
+    }
+  }
+
+  return null;
+}
 async function toggleRec(){if(rec&&rec.state==='recording'){rec.stop();return}let stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{lastAudio=new Blob(chunks,{type:'audio/webm'});$('#player').src=URL.createObjectURL(lastAudio);$('#recBtn').textContent='● Réenregistrer';stream.getTracks().forEach(t=>t.stop())};rec.start();$('#recBtn').textContent='■ Arrêter'}
 async function analyzeSpeech(target){if(!lastAudio)return $('#analysis').innerHTML='<div class="warning">Enregistre d’abord une réponse.</div>';$('#analysis').innerHTML='<div class="feedback">Transcription Whisper…</div>';let r=await fetch('/api/transcribe',{method:'POST',headers:{'content-type':'audio/webm'},body:lastAudio}).then(x=>x.json()).catch(e=>({ok:false,error:e.message}));if(!r.ok)return $('#analysis').innerHTML=`<div class="warning">${esc(r.error)}</div>`;let tr=r.text||'',tw=new Set(norm(target).split(' ')),rw=norm(tr).split(' '),match=rw.filter(w=>tw.has(w)).length,score=target==='Interview response'?null:Math.round(Math.min(1,match/Math.max(1,tw.size))*30);if(score!=null)bump(score>=20,score);$('#analysis').innerHTML=`<div class="feedback"><b>Transcription</b><p>${esc(tr)}</p>${score!=null?`<p>Fidélité lexicale estimée : <b>${score}/30</b>. Cette mesure ne remplace pas une évaluation phonétique.</p>`:'<p>Utilise maintenant le Coach IA pour une analyse plus détaillée du contenu.</p>'}</div>`}
 function playInterview(){let q=$('#iq').textContent;speak(q,.92)}
