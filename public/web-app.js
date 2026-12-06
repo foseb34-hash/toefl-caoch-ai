@@ -1,195 +1,23 @@
-let page='dashboard',mode='Reading',idx=0,rec=null,chunks=[],lastAudio=null;const $=s=>document.querySelector(s),rand=a=>a[Math.floor(Math.random()*a.length)],esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let page='dashboard',mode='Reading',idx=0,rec=null,chunks=[],lastAudio=null,interviewQuestions=[],interviewStep=0;const $=s=>document.querySelector(s),rand=a=>a[Math.floor(Math.random()*a.length)],esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const titles={dashboard:'Tableau de bord',courses:'Cours',training:'Entraînement ciblé',mock:'Tests complets',progress:'Progression',settings:'Paramètres'};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.page));function go(p){page=p;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$('#title').textContent=titles[p];render()}
 function state(){return JSON.parse(localStorage.getItem('coachV5')||'{"sessions":0,"minutes":0,"attempts":0,"correct":0,"scores":{"Reading":0,"Listening":0,"Writing":0,"Speaking":0}}')}function put(s){localStorage.setItem('coachV5',JSON.stringify(s))}function layout(x){$('#view').innerHTML=`<div class="viewgrid">${x}</div>`}function tabs(){return `<div class="tabs">${['Reading','Listening','Writing','Speaking'].map(x=>`<button class="${mode===x?'active':''}" onclick="mode='${x}';idx=0;training()">${x}</button>`).join('')}</div>`}function bump(ok,score){let s=state();s.attempts++;if(ok)s.correct++;if(score!=null)s.scores[mode]=Math.round(score);put(s)}
 function dashboard(){let s=state(),accuracy=s.attempts?Math.round(s.correct/s.attempts*100):0;layout(`<div class="card hero span8"><small>FORMAT TOEFL 2026</small><h2>Écoute, écris et parle dans des tâches proches du nouveau format.</h2><p>Phrases courtes, conversations, annonces, talks académiques, e-mails, construction de phrases, répétition et interview.</p><button class="primary" onclick="go('training')">Commencer</button></div><div class="card span4 metric"><small>EXERCICES</small><b>${s.attempts}</b><p>${accuracy}% de réussite objective</p></div>${Object.entries(s.scores).map(([k,v])=>`<div class="card span4 metric"><small>${k.toUpperCase()}</small><b>${v||'—'}${v?'<small>/30</small>':''}</b><div class="bar"><i style="width:${v/30*100}%"></i></div></div>`).join('')}<div class="card span8"><h3>Parcours conseillé</h3><p>Travaille une tâche à la fois, lis la correction, puis utilise « Nouvel exercice ». Lance une simulation complète après plusieurs séances ciblées.</p></div>`)}
 function courses(){layout(`<div class="card span12"><h2>Parcours TOEFL 2026</h2><p>Chaque module contient une méthode directement applicable.</p></div>${CURRICULUM.map(m=>`<article class="card span4"><small>${m.section} · ${m.minutes} MIN</small><h3>${m.title}</h3><p>${m.desc}</p><button class="primary" onclick="openCourse('${m.id}')">Ouvrir</button></article>`).join('')}`)}function openCourse(id){let m=CURRICULUM.find(x=>x.id===id);layout(`<div class="card span12"><button class="secondary" onclick="courses()">← Parcours</button><h2>${m.title}</h2><p>${m.desc}</p>${m.lessons.map((x,i)=>`<article class="lesson"><small>ÉTAPE ${i+1}</small><h3>${x[0]}</h3><p>${x[1]}</p></article>`).join('')}<button class="primary" onclick="go('training');mode='${m.section}';training()">S'entraîner maintenant</button></div>`)}
 function speak(text,rate=.95){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate;let vs=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en'));if(vs.length)u.voice=vs[Math.floor(Math.random()*vs.length)];speechSynthesis.speak(u)}
-function qhtml(q,name='ans'){return `<h3>${q[0]}</h3>${q[1].map((x,i)=>`<label class="choice"><input type="radio" name="${name}" value="${i}"> ${x}</label>`).join('')}<button class="primary" onclick="gradeChoice(${q[2]},'${name}')">Corriger</button>`}function gradeChoice(a,name){let v=document.querySelector(`input[name=${name}]:checked`);if(!v)return;let ok=+v.value===a;bump(ok);$('#analysis').innerHTML=`<div class="${ok?'feedback':'warning'}"><b>${ok?'Bonne réponse':'Réponse incorrecte'}</b><p>Bonne réponse : ${a+1}. Analyse la fonction de la phrase et élimine les choix qui répètent seulement un mot entendu.</p></div>`}
+function qhtml(q,name='ans'){let payload=encodeURIComponent(JSON.stringify({prompt:q[0],choices:q[1],correct:q[2],details:q[3]||null,section:mode}));return `<h3>${esc(q[0])}</h3>${q[1].map((x,i)=>`<label class="choice"><input type="radio" name="${name}" value="${i}"> ${esc(x)}</label>`).join('')}<button class="primary" onclick="gradeChoice('${payload}','${name}')">Corriger et voir l’analyse</button>`}
+function objectiveAnalysis(item,selected){let correct=item.choices[item.correct],picked=item.choices[selected],isListening=item.section==='Listening',isReading=item.section==='Reading',details=item.details||{};let skill=details.skill||(isListening?'Identifier l’intention, l’idée principale ou le détail utile':isReading?'Localiser la preuve et distinguer idée principale, détail et inférence':'Comprendre précisément la consigne');let explanation=details.explanation||`« ${correct} » est le seul choix qui répond directement à la question sans ajouter d’information non justifiée.`;let mistake=selected===item.correct?'Ta réponse est correcte. Vérifie néanmoins que tu peux citer l’indice précis qui la justifie.':`Tu as choisi « ${picked} ». Ce choix peut reprendre un mot ou une idée du document, mais il ne répond pas exactement à ce qui est demandé.`;let advice=details.advice||(isListening?'À la prochaine écoute, note seulement le but, le changement, les mots interrogatifs et la prochaine action. Élimine les choix qui répètent un mot entendu sans répondre au sens.':isReading?'Retourne à la phrase qui contient la preuve. Pour une inférence, choisis la conclusion nécessaire et non une possibilité générale.':'Relis la consigne, identifie la compétence testée et élimine chaque distracteur avec une raison précise.');return {skill,explanation,mistake,advice}}
+function gradeChoice(payload,name){let v=document.querySelector(`input[name="${name}"]:checked`),box=$('#analysis');if(!v){box.innerHTML='<div class="warning">Choisis une réponse avant de corriger.</div>';return}let item=JSON.parse(decodeURIComponent(payload)),selected=+v.value,ok=selected===item.correct,a=objectiveAnalysis(item,selected);document.querySelectorAll(`input[name="${name}"]`).forEach(input=>{input.disabled=true;let label=input.closest('label');if(+input.value===item.correct){label.style.border='2px solid #13866f';label.style.background='#eef8f7'}else if(input.checked){label.style.border='2px solid #c4473a';label.style.background='#fff1ef'}});bump(ok);box.innerHTML=`<div class="${ok?'feedback':'warning'}"><h3>${ok?'Bonne réponse':'Réponse incorrecte'}</h3><p><b>Bonne réponse :</b> ${esc(item.choices[item.correct])}</p><h4>Compétence évaluée</h4><p>${esc(a.skill)}</p><h4>Pourquoi cette réponse est correcte</h4><p>${esc(a.explanation)}</p><h4>Analyse de ta réponse</h4><p>${esc(a.mistake)}</p><h4>Comment améliorer ton ${item.section}</h4><p>${esc(a.advice)}</p></div>`}
 function training(){let body='';if(mode==='Reading'){let x=APP_DATA.reading[idx%APP_DATA.reading.length],q=x.questions[0];body=`<small>READ AN ACADEMIC PASSAGE</small><h2>${x.title}</h2><div class="lesson">${x.text}</div>${qhtml(q)}`}
 if(mode==='Listening'){let types=['short','conversation','announcement','talk'],type=types[idx%4];if(type==='short'){let x=rand(APP_DATA.listening.short);body=`<small>LISTEN AND CHOOSE A RESPONSE · 3–5 S</small><h2>Écoute puis choisis la réponse naturelle.</h2><div class="audio"><button class="primary" onclick='speak(${JSON.stringify(x[0])})'>▶ Écouter</button></div>${qhtml(['Choose the best response.',x[1],x[2]])}` }else{let key=type==='conversation'?'conversations':type==='announcement'?'announcements':'talks',x=rand(APP_DATA.listening[key]),text=x.script?x.script.map(y=>y[0]+': '+y[1]).join(' '):x.text;body=`<small>${type.toUpperCase()}</small><h2>${x.title}</h2><div class="audio"><button class="primary" onclick='speak(${JSON.stringify(text)},.92)'>▶ Écouter l'audio</button><p class="meta">Les questions apparaissent après l'écoute, comme entraînement.</p></div>${qhtml(x.questions[0])}`}}
-if(mode==='Writing'){if(idx%3===0){let x=rand(APP_DATA.writing.build);body=`<small>BUILD A SENTENCE</small><h2>Remets les groupes dans le bon ordre.</h2><div class="wordbank">${x.parts.sort(()=>Math.random()-.5).map(p=>`<button class="secondary" onclick="addPart(this)">${p}</button>`).join('')}</div><p><input id="sentence" type="text" placeholder="Construct your sentence..."></p><button class="primary" onclick='checkSentence(${JSON.stringify(x.answer)})'>Corriger</button>`}else if(idx%3===1){let x=rand(APP_DATA.writing.emails);body=`<small>WRITE AN EMAIL</small><h2>To: ${x.to}</h2><p class="prompt">${x.context}</p><ul>${x.tasks.map(t=>`<li>${t}</li>`).join('')}</ul><textarea id="response" placeholder="Write your email in English..."></textarea><p><button class="primary" onclick="analyzeText('email')">✦ Analyser avec l'IA</button></p>`}else{let t=rand(APP_DATA.writing.discussions);body=`<small>ACADEMIC DISCUSSION</small><h2>${t}</h2><p><b>Student A:</b> A common policy can make expectations clear.</p><p><b>Student B:</b> Flexibility may be more equitable.</p><textarea id="response" placeholder="Write your contribution..."></textarea><p><button class="primary" onclick="analyzeText('discussion')">✦ Analyser avec l'IA</button></p>`}}
-if(mode==='Speaking'){if(idx%2===0){let x=rand(APP_DATA.speaking.repeat);body=`<small>LISTEN AND REPEAT</small><h2>Écoute puis répète exactement la phrase.</h2><div class="audio"><button class="primary" onclick='speak(${JSON.stringify(x)})'>▶ Écouter</button></div><button id="recBtn" class="primary" onclick="toggleRec()">● Enregistrer</button> <audio id="player" controls></audio><p><button class="secondary" onclick='analyzeSpeech(${JSON.stringify(x)})'>Transcrire et comparer</button></p>`}else{let x=rand(APP_DATA.speaking.interviews);body=`<small>TAKE AN INTERVIEW · ${x.topic}</small><h2 id="iq">${x.questions[0]}</h2><div class="audio"><button class="primary" onclick="playInterview()">▶ Lire la question</button></div><button id="recBtn" class="primary" onclick="toggleRec()">● Enregistrer</button> <audio id="player" controls></audio><p><button class="secondary" onclick="analyzeSpeech('Interview response')">Analyser cette réponse</button></p><script type="application/json" id="interviewData">${JSON.stringify(x.questions)}</script>`}}
+if(mode==='Writing'){if(idx%3===0){let x=rand(APP_DATA.writing.build);body=`<small>BUILD A SENTENCE</small><h2>Remets les groupes dans le bon ordre.</h2><div class="wordbank">${[...x.parts].sort(()=>Math.random()-.5).map(p=>`<button class="secondary" onclick="addPart(this)">${p}</button>`).join('')}</div><p><input id="sentence" type="text" placeholder="Construct your sentence..."></p><button class="primary" onclick='checkSentence(${JSON.stringify(x.answer)})'>Corriger</button>`}else if(idx%3===1){let x=rand(APP_DATA.writing.emails);body=`<small>WRITE AN EMAIL</small><h2>To: ${x.to}</h2><p class="prompt">${x.context}</p><ul>${x.tasks.map(t=>`<li>${t}</li>`).join('')}</ul><textarea id="response" placeholder="Write your email in English..."></textarea><p><button class="primary" onclick="analyzeText('email')">✦ Analyser avec l'IA</button></p>`}else{let t=rand(APP_DATA.writing.discussions);body=`<small>ACADEMIC DISCUSSION</small><h2>${t}</h2><p><b>Student A:</b> A common policy can make expectations clear.</p><p><b>Student B:</b> Flexibility may be more equitable.</p><textarea id="response" placeholder="Write your contribution..."></textarea><p><button class="primary" onclick="analyzeText('discussion')">✦ Analyser avec l'IA</button></p>`}}
+if(mode==='Speaking'){if(idx%2===0){let x=rand(APP_DATA.speaking.repeat);body=`<small>LISTEN AND REPEAT</small><h2>Écoute puis répète exactement la phrase.</h2><div class="audio"><button class="primary" onclick='speak(${JSON.stringify(x)})'>▶ Écouter</button></div><button id="recBtn" class="primary" onclick="toggleRec()">● Enregistrer</button> <audio id="player" controls></audio><p><button class="secondary" onclick='analyzeSpeech(${JSON.stringify(x)})'>Transcrire et comparer</button></p>`}else{let x=rand(APP_DATA.speaking.interviews);interviewQuestions=x.questions;interviewStep=0;body=`<small>TAKE AN INTERVIEW · ${x.topic}</small><h2 id="iq">${x.questions[0]}</h2><div class="audio"><button class="primary" onclick="playInterview()">▶ Lire la question</button></div><button id="recBtn" class="primary" onclick="toggleRec()">● Enregistrer</button> <audio id="player" controls></audio><p><button class="secondary" onclick="analyzeSpeech('Interview response')">Analyser cette réponse</button> <button class="secondary" onclick="nextInterview()">Question suivante →</button></p>`}}
 layout(`<div class="card span12">${tabs()}<div class="resultline"><span class="meta">VARIANTE ${idx+1}</span><button class="secondary" onclick="idx++;training()">Nouvel exercice →</button></div>${body}<div id="analysis"></div></div>`)}
-function addPart(b){let i=$('#sentence');i.value+=(i.value?' ':'')+b.textContent;b.disabled=true}function norm(s){return s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim()}function checkSentence(a){let ok=norm($('#sentence').value)===norm(a);bump(ok);$('#analysis').innerHTML=`<div class="${ok?'feedback':'warning'}"><b>${ok?'Phrase correcte':'À corriger'}</b><p>${a}</p></div>`}
-async function analyzeText(kind) {
-  const responseElement = document.querySelector("#response");
-  const analysisElement = document.querySelector("#analysis");
-  const text = responseElement?.value.trim() || "";
-
-  if (text.length < 40) {
-    analysisElement.innerHTML = `
-      <div class="warning">
-        Développe davantage ta réponse avant de demander une analyse.
-      </div>
-    `;
-    return;
-  }
-
-  analysisElement.innerHTML = `
-    <div class="feedback">Analyse IA en cours…</div>
-  `;
-
-  const prompt = `
-Évalue cette production selon les critères du TOEFL 2026.
-
-Type de tâche : ${kind}
-
-Les conseils et explications doivent être en français.
-L'exemple amélioré doit obligatoirement rester en anglais.
-
-Retourne uniquement un objet JSON valide, sans bloc Markdown et sans texte
-avant ou après le JSON :
-
-{
-  "score": 0,
-  "strengths": ["point fort 1", "point fort 2"],
-  "improvements": ["amélioration 1", "amélioration 2"],
-  "rewrite": "Improved answer in English"
-}
-
-Le score doit être un nombre entier compris entre 0 et 30.
-
-Production de l'élève :
-
-${text}
-  `;
-
-  try {
-    const response = await fetch("/api/analyze", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ prompt })
-    });
-
-    const result = await response.json();
-
-    if (!result.ok) {
-      throw new Error(result.error || "Analyse indisponible");
-    }
-
-    const analysis = parseAIResponse(result.data?.response);
-
-    if (!analysis) {
-      analysisElement.innerHTML = `
-        <div class="warning">
-          <b>Réponse IA illisible</b>
-          <p>
-            L’IA n’a pas renvoyé le format attendu. Relance l’analyse.
-          </p>
-        </div>
-      `;
-      return;
-    }
-
-    const score = Math.max(
-      0,
-      Math.min(30, Math.round(Number(analysis.score) || 0))
-    );
-
-    const strengths = Array.isArray(analysis.strengths)
-      ? analysis.strengths
-      : [];
-
-    const improvements = Array.isArray(analysis.improvements)
-      ? analysis.improvements
-      : [];
-
-    bump(score >= 20, score);
-
-    analysisElement.innerHTML = `
-      <div class="feedback">
-        <h3>${score}/30 estimé</h3>
-
-        <h4>Points forts</h4>
-        ${
-          strengths.length
-            ? `<ul>
-                ${strengths
-                  .map(item => `<li>${esc(item)}</li>`)
-                  .join("")}
-               </ul>`
-            : "<p>Aucun point fort détaillé par l’IA.</p>"
-        }
-
-        <h4>Priorités d’amélioration</h4>
-        ${
-          improvements.length
-            ? `<ul>
-                ${improvements
-                  .map(item => `<li>${esc(item)}</li>`)
-                  .join("")}
-               </ul>`
-            : "<p>Aucune priorité détaillée par l’IA.</p>"
-        }
-
-        ${
-          analysis.rewrite
-            ? `
-              <h4>Exemple amélioré en anglais</h4>
-              <p>${esc(analysis.rewrite)}</p>
-            `
-            : ""
-        }
-      </div>
-    `;
-  } catch (error) {
-    analysisElement.innerHTML = `
-      <div class="warning">
-        <b>Analyse indisponible</b>
-        <p>${esc(error.message)}</p>
-      </div>
-    `;
-  }
-}
-
-function parseAIResponse(rawResponse) {
-  if (rawResponse && typeof rawResponse === "object") {
-    return rawResponse;
-  }
-
-  let text = String(rawResponse || "").trim();
-
-  text = text
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/```$/i, "")
-*   .trim();
-
-  for (let attempt = *; attempt < 2; attempt++) {
-    tr* {
-      const parsed = JSON.parse*text);
-
-      if (parsed && typeof*parsed === "object") {
-        ret*rn parsed;
-      }
-
-      if (type*f parsed === "string") {
-        t*xt = parsed;
-        continue;
-   *  }
-    } catch {
-      break;
-   *}
-  }
-
-  const start = text.indexO*("{");
-  const end = text.lastInde*Of("}");
-
-  if (start >= 0 && end * start) {
-    try {
-      return J*ON.parse(text.slice(start, end + 1*);
-    } catch {
-      return null*
-    }
-  }
-
-  return null;
-}
+function addPart(b){let i=$('#sentence');i.value+=(i.value?' ':'')+b.textContent;b.disabled=true}function norm(s){return s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim()}function checkSentence(a){let given=$('#sentence').value.trim(),ok=norm(given)===norm(a),hasSubject=/^[a-z]/i.test(given),hasVerb=/\b(is|are|was|were|has|have|had|can|could|will|would|published|provided|borrow|became|submit|meet|offers|compared|moved)\b/i.test(given);bump(ok);$('#analysis').innerHTML=`<div class="${ok?'feedback':'warning'}"><h3>${ok?'Phrase correcte':'Phrase à corriger'}</h3><p><b>Réponse attendue :</b> ${esc(a)}</p><h4>Analyse</h4><ul><li>${hasSubject?'Un sujet est placé au début.':'Commence par identifier le sujet principal.'}</li><li>${hasVerb?'Un verbe conjugué est présent.':'Recherche ensuite le verbe conjugué.'}</li><li>${ok?'Les compléments et la subordination sont bien placés.':'Replace les compléments après le noyau sujet + verbe et rattache correctement because, although, when ou after.'}</li></ul><h4>Comment améliorer ton Writing</h4><p>Construis d’abord le noyau sujet + verbe, ajoute l’objet, puis les compléments de temps, de lieu ou de cause. Relis enfin la phrase entière pour contrôler la ponctuation et le sens.</p></div>`}
+async function analyzeText(kind){let t=$('#response').value.trim();if(t.length<40)return $('#analysis').innerHTML='<div class="warning">Développe davantage ta réponse.</div>';$('#analysis').innerHTML='<div class="feedback">Analyse IA en cours…</div>';let prompt=`Évalue cette tâche TOEFL 2026 de type ${kind}. Les conseils doivent être en français, mais rewrite doit obligatoirement rester en anglais. Retourne uniquement un objet JSON valide sans markdown: {"score":0,"strengths":["..."],"improvements":["..."],"rewrite":"..."}. Le score doit être un entier de 0 à 30. Réponse de l'élève: ${t}`;let r=await fetch('/api/analyze',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt})}).then(x=>x.json()).catch(e=>({ok:false,error:e.message}));if(!r.ok)return $('#analysis').innerHTML=`<div class="warning">${esc(r.error||'Analyse indisponible')}</div>`;let d=parseAIResponse(r.data?.response);if(!d)return $('#analysis').innerHTML='<div class="warning"><b>Réponse IA illisible</b><p>Réessaie : le modèle n’a pas renvoyé le format attendu.</p></div>';let score=Math.max(0,Math.min(30,Math.round(Number(d.score)||0))),strengths=Array.isArray(d.strengths)?d.strengths:[],improvements=Array.isArray(d.improvements)?d.improvements:[];bump(score>=20,score);$('#analysis').innerHTML=`<div class="feedback"><h3>${score}/30 estimé</h3><b>Points forts</b>${strengths.length?`<ul>${strengths.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>Non précisés.</p>'}<b>Priorités</b>${improvements.length?`<ul>${improvements.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>Non précisées.</p>'}${d.rewrite?`<h4>Exemple amélioré en anglais</h4><p>${esc(d.rewrite)}</p>`:''}</div>`}function parseAIResponse(raw){if(raw&&typeof raw==='object')return raw;let text=String(raw||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```$/,'').trim();for(let i=0;i<2;i++){try{let v=JSON.parse(text);if(v&&typeof v==='object')return v;if(typeof v==='string'){text=v;continue}}catch{}break}let a=text.indexOf('{'),b=text.lastIndexOf('}');if(a>=0&&b>a){try{return JSON.parse(text.slice(a,b+1))}catch{}}return null}
 async function toggleRec(){if(rec&&rec.state==='recording'){rec.stop();return}let stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{lastAudio=new Blob(chunks,{type:'audio/webm'});$('#player').src=URL.createObjectURL(lastAudio);$('#recBtn').textContent='● Réenregistrer';stream.getTracks().forEach(t=>t.stop())};rec.start();$('#recBtn').textContent='■ Arrêter'}
-async function analyzeSpeech(target){if(!lastAudio)return $('#analysis').innerHTML='<div class="warning">Enregistre d’abord une réponse.</div>';$('#analysis').innerHTML='<div class="feedback">Transcription Whisper…</div>';let r=await fetch('/api/transcribe',{method:'POST',headers:{'content-type':'audio/webm'},body:lastAudio}).then(x=>x.json()).catch(e=>({ok:false,error:e.message}));if(!r.ok)return $('#analysis').innerHTML=`<div class="warning">${esc(r.error)}</div>`;let tr=r.text||'',tw=new Set(norm(target).split(' ')),rw=norm(tr).split(' '),match=rw.filter(w=>tw.has(w)).length,score=target==='Interview response'?null:Math.round(Math.min(1,match/Math.max(1,tw.size))*30);if(score!=null)bump(score>=20,score);$('#analysis').innerHTML=`<div class="feedback"><b>Transcription</b><p>${esc(tr)}</p>${score!=null?`<p>Fidélité lexicale estimée : <b>${score}/30</b>. Cette mesure ne remplace pas une évaluation phonétique.</p>`:'<p>Utilise maintenant le Coach IA pour une analyse plus détaillée du contenu.</p>'}</div>`}
-function playInterview(){let q=$('#iq').textContent;speak(q,.92)}
+async function analyzeSpeech(target){if(!lastAudio)return $('#analysis').innerHTML='<div class="warning">Enregistre d’abord une réponse.</div>';$('#analysis').innerHTML='<div class="feedback">Transcription Whisper…</div>';let r=await fetch('/api/transcribe',{method:'POST',headers:{'content-type':'audio/webm'},body:lastAudio}).then(x=>x.json()).catch(e=>({ok:false,error:e.message}));if(!r.ok)return $('#analysis').innerHTML=`<div class="warning">${esc(r.error)}</div>`;let tr=r.text||'',tw=new Set(norm(target).split(' ')),rw=norm(tr).split(' '),match=rw.filter(w=>tw.has(w)).length,score=target==='Interview response'?null:Math.round(Math.min(1,match/Math.max(1,tw.size))*30);if(score!=null)bump(score>=20,score);$('#analysis').innerHTML=`<div class="feedback"><h3>Analyse Speaking</h3><b>Transcription</b><p>${esc(tr)}</p>${score!=null?`<p>Fidélité lexicale estimée : <b>${score}/30</b>. Cette mesure ne remplace pas une évaluation phonétique.</p><h4>Comment améliorer</h4><p>${score>=25?'La phrase est très fidèle. Travaille maintenant le rythme, les groupes de sens et l’accentuation des mots importants.':score>=18?'Plusieurs mots sont reconnus. Réécoute la phrase par groupes de 3 à 5 mots, conserve les noms et verbes importants, puis reproduis le rythme sans longues pauses.':'La fidélité est encore limitée. Commence par répéter seulement les groupes de sens, puis réunis-les. Ne recommence pas toute la phrase après une erreur.'}</p>`:`<h4>Comment améliorer l’interview</h4><p>Structure chaque réponse avec PREP : point de vue, raison, exemple précis, puis conclusion courte. Vise une réponse directe dès la première phrase et évite les pauses longues.</p>`}</div>`}
+function playInterview(){let q=$('#iq').textContent;speak(q,.92)}function nextInterview(){if(!interviewQuestions.length)return;interviewStep=(interviewStep+1)%interviewQuestions.length;$('#iq').textContent=interviewQuestions[interviewStep];lastAudio=null;$('#player').removeAttribute('src');$('#analysis').innerHTML='';playInterview()}
 function mock(){layout(`<div class="card span12"><h2>10 simulations complètes</h2><p>Chaque simulation possède un thème et un ensemble distincts. Durée d'entraînement : environ 90 minutes.</p></div>${MOCKS.map(t=>`<div class="card span4"><small>SIMULATION ${String(t.id).padStart(2,'0')}</small><h3>${t.title}</h3><p class="topic">${t.topic}</p><button class="primary" onclick="location.href='mock.html?id=${t.id}'">Commencer</button></div>`).join('')}`)}
 function progress(){let s=state();layout(`<div class="card span12"><h2>Progression locale</h2><p>${s.attempts} exercices · ${s.correct} réponses objectives correctes</p>${Object.entries(s.scores).map(([k,v])=>`<p>${k}: <b>${v}/30</b></p><div class="bar"><i style="width:${v/30*100}%"></i></div>`).join('')}<p><button class="secondary" onclick="if(confirm('Effacer la progression ?')){localStorage.removeItem('coachV5');render()}">Réinitialiser</button></p></div>`)}
 function settings(){layout(`<div class="card span12"><h2>Cloudflare Workers AI</h2><p>Whisper transcrit l'audio et Llama 3.1 analyse les productions. L'audio et le texte sont donc envoyés à Cloudflare pendant l'analyse. La progression reste dans ce navigateur.</p><button class="primary" onclick="testAI()">Tester la connexion</button><div id="analysis"></div></div>`)}async function testAI(){let r=await fetch('/api/status').then(x=>x.json()).catch(()=>null);$('#analysis').innerHTML=r?.online?'<div class="feedback">IA Cloudflare disponible.</div>':'<div class="warning">API indisponible. Vérifie le déploiement Worker.</div>';if(r?.online){$('#aiDot').style.background='#13866f';$('#aiStatus').textContent='IA connectée'}}
