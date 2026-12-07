@@ -40,3 +40,13 @@ function mock(){layout(`<div class="card span12"><h2>10 simulations complètes</
 function progress(){let s=state();layout(`<div class="card span12"><h2>Progression locale</h2><p>${s.attempts} exercices · ${s.correct} réponses objectives correctes</p>${Object.entries(s.scores).map(([k,v])=>`<p>${k}: <b>${v}/30</b></p><div class="bar"><i style="width:${v/30*100}%"></i></div>`).join('')}<p><button class="secondary" onclick="if(confirm('Effacer la progression ?')){localStorage.removeItem('coachV5');render()}">Réinitialiser</button></p></div>`)}
 function settings(){layout(`<div class="card span12"><h2>Cloudflare Workers AI</h2><p>Whisper transcrit l'audio et Llama 3.1 analyse les productions. L'audio et le texte sont donc envoyés à Cloudflare pendant l'analyse. La progression reste dans ce navigateur.</p><button class="primary" onclick="testAI()">Tester la connexion</button><div id="analysis"></div></div>`)}async function testAI(){let r=await fetch('/api/status').then(x=>x.json()).catch(()=>null);$('#analysis').innerHTML=r?.online?'<div class="feedback">IA Cloudflare disponible.</div>':'<div class="warning">API indisponible. Vérifie le déploiement Worker.</div>';if(r?.online){$('#aiDot').style.background='#13866f';$('#aiStatus').textContent='IA connectée'}}
 function render(){({dashboard,courses,training,mock,progress,settings})[page]()}render();
+
+
+// v5.8 shell behavior
+(() => {
+  const menu=document.querySelector('#menuToggle');
+  if(menu) menu.addEventListener('click',()=>document.body.classList.toggle('menu-open'));
+  document.querySelectorAll('aside nav button').forEach(button=>button.addEventListener('click',()=>document.body.classList.remove('menu-open')));
+  document.addEventListener('click',event=>{if(document.body.classList.contains('menu-open')&&!event.target.closest('aside')&&!event.target.closest('#menuToggle'))document.body.classList.remove('menu-open')});
+  fetch('/api/status').then(r=>r.ok?r.json():Promise.reject()).then(()=>{const dot=document.querySelector('#aiDot'),label=document.querySelector('#aiStatus');if(dot)dot.style.background='#11806d';if(label)label.textContent='IA connectée'}).catch(()=>{});
+})();
